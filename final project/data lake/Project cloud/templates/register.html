@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Provision Account — Data Lake Architecture{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="row min-vh-100 align-items-center justify-content-center m-0" style="margin-top: -3rem !important;">
+    <div class="col-md-10 col-lg-9">
+        <div class="glass-card border-0 p-0 overflow-hidden shadow-lg" style="border-radius: 24px; border: 1px solid rgba(255,255,255,0.1) !important;">
+            <div class="row g-0">
+                
+                <!-- Left Decorative Side -->
+                <div class="col-md-5 d-none d-md-flex flex-column justify-content-between p-5" 
+                     style="background: linear-gradient(135deg, #0ea5e9, #0f172a); position: relative;">
+                    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 30px 30px;"></div>
+                    
+                    <div style="z-index: 1;">
+                        <div class="d-flex align-items-center mb-4">
+                            <i data-lucide="layers" class="text-white me-2" style="width: 32px; height: 32px;"></i>
+                            <span class="fs-4 fw-bolder text-white">DataLake</span>
+                        </div>
+                        <h2 class="fw-bold text-white fs-3 lh-sm mb-4">Join the Data Lake</h2>
+                        <p class="text-white text-opacity-75 small lh-lg">
+                            Request provisioning as a Security Analyst and start monitoring incoming threat telemetry.
+                        </p>
+                    </div>
+                    
+                    <div style="z-index: 1;" class="mt-auto">
+                        <div class="d-flex align-items-start text-white text-opacity-75 small mb-3">
+                            <i data-lucide="shield" class="me-3 mt-1" style="width: 20px;"></i>
+                            <div><strong>Vault Security</strong><br>Analyze synchronized threat vectors from your IMAP lake.</div>
+                        </div>
+                        <div class="d-flex align-items-start text-white text-opacity-75 small">
+                            <i data-lucide="activity" class="me-3 mt-1" style="width: 20px;"></i>
+                            <div><strong>Security Analyst</strong><br>Monitor dashboards and mitigate active threats globally.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left Register Side -->
+                <div class="col-md-7 p-5 bg-base" style="background-color: var(--bg-base);">
+                    <div class="py-1 px-2">
+                        <div class="mb-4">
+                            <h3 class="fw-bold fs-3 text-white mb-2">Request Access</h3>
+                            <p class="text-muted small">Provision a new identity on the Data Lake architecture.</p>
+                        </div>
+                        
+                        <form action="/register" method="POST">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-bold text-uppercase tracking-wide">Username</label>
+                                <div class="position-relative">
+                                    <i data-lucide="user" class="position-absolute top-50 translate-middle-y ms-3 text-muted" style="width: 16px;"></i>
+                                    <input type="text" class="form-control bg-dark border-secondary text-white ps-5 py-2" name="username" placeholder="Choose a unique ID" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-bold text-uppercase tracking-wide">Email Address</label>
+                                <div class="position-relative">
+                                    <i data-lucide="mail" class="position-absolute top-50 translate-middle-y ms-3 text-muted" style="width: 16px;"></i>
+                                    <input type="email" class="form-control bg-dark border-secondary text-white ps-5 py-2" name="email" placeholder="work@company.com" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-bold text-uppercase tracking-wide">Secure Password</label>
+                                <div class="position-relative">
+                                    <i data-lucide="key" class="position-absolute top-50 translate-middle-y ms-3 text-muted" style="width: 16px;"></i>
+                                    <input type="password" class="form-control bg-dark border-secondary text-white ps-5 py-2" name="password" placeholder="••••••••" required minlength="6">
+                                </div>
+                            </div>
+
+                            <div class="d-grid mt-4">
+                                <button type="submit" class="btn btn-premium py-3 d-flex align-items-center justify-content-center">
+                                    <span>Provision Identity</span>
+                                    <i data-lucide="user-plus" class="ms-2" style="width: 18px;"></i>
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="text-center mt-4 pt-4 border-top border-secondary border-opacity-25">
+                            <p class="text-muted small m-0">Already have an identity? <br> <a href="/main_login" class="text-white fw-bold text-decoration-none mt-2 d-inline-block border-bottom border-primary pb-1 hover-fx">Sign in here</a></p>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tracking-wide { letter-spacing: 0.05em; }
+    .hover-fx:hover { color: var(--accent-main) !important; border-color: var(--accent-main) !important; transition: all 0.2s; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/lucide-static/font/lucide.js"></script>
+<script>lucide.createIcons();</script>
+{% endblock %}

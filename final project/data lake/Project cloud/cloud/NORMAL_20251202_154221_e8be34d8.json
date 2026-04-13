@@ -1,0 +1,24 @@
+{
+  "result_id": "e8be34d8-9f61-440d-8573-c74502e0045f",
+  "prediction": "Normal",
+  "confidence": 0.393939393939394,
+  "content": "Service web_service is unreachable due to heavy traffic. Load spikes from IP range 192.168.1.0/24.",
+  "uploaded_by": "mahathi",
+  "timestamp": "2025-12-02 15:42:21",
+  "type": "routine_system_activities",
+  "is_anomaly": false,
+  "detection_reasons": [
+    "Ddos detected",
+    "Normal routine system activities activity",
+    "Single IP address - normal network activity"
+  ],
+  "details": {
+    "type": "Normal",
+    "subtype": "routine_system_activities",
+    "attack_score": 1,
+    "benign_score": 1.3
+  },
+  "attack_score": 1,
+  "benign_score": 1.3,
+  "status": "NORMAL"
+}

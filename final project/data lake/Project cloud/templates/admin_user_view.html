@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}User Forensics: {{ user.username }} | Data Lake Architecture{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-5 animate-fade-in">
+    <div class="col-12">
+        <div class="glass-card p-4 border-0 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <nav aria-label="breadcrumb" class="mb-2">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/admin_dashboard" class="text-info text-decoration-none">Admin Panel</a></li>
+                        <li class="breadcrumb-item active text-white-50" aria-current="page">User Auditing</li>
+                    </ol>
+                </nav>
+                <h1 class="display-6 fw-bold text-white mb-1">Forensics: {{ user.username }}</h1>
+                <p class="text-muted small ls-wide m-0">Auditing historical log telemetry and threat patterns for this system agent.</p>
+            </div>
+            <div>
+                <a href="/admin/download_user_report/{{ user.id }}" class="btn btn-premium border border-white border-opacity-25 px-4 shadow-sm fw-bold" style="border-radius: 8px;">
+                    <i data-lucide="download" class="me-2" style="width: 14px;"></i> Export Forensic PDF
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <!-- User Stats -->
+    <div class="col-12 col-lg-8">
+        <div class="premium-card p-4 border border-info border-opacity-10" style="border-radius: 24px;">
+            <div class="d-flex align-items-center mb-4">
+                <div class="rounded-circle p-2 me-3 bg-info bg-opacity-10 border border-info border-opacity-25">
+                    <i data-lucide="clipboard-list" class="text-info" style="width: 20px; height: 20px;"></i>
+                </div>
+                <h4 class="fw-bold m-0">Log History</h4>
+            </div>
+
+            {% if predictions %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover border-0 m-0" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr class="bg-dark bg-opacity-50">
+                            <th class="border-0 ps-3">Status</th>
+                            <th class="border-0">Threat Type</th>
+                            <th class="border-0">Log Snippet</th>
+                            <th class="border-0">Confidence</th>
+                            <th class="border-0 pe-3 text-end">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions %}
+                        <tr class="align-middle border-bottom border-white border-opacity-10">
+                            <td class="ps-3 py-3">
+                                <span class="badge {{ 'bg-danger' if p.is_anomaly else 'bg-success' }} bg-opacity-10 text-{{ 'danger' if p.is_anomaly else 'success' }} border border-{{ 'danger' if p.is_anomaly else 'success' }} border-opacity-10" style="font-size: 9px;">
+                                    {{ 'THREAT' if p.is_anomaly else 'SECURE' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge text-info border border-info border-opacity-25 bg-info bg-opacity-10">{{ p.details.get('subtype', 'NORMAL')|upper }}</span>
+                            </td>
+                            <td class="text-white-50 text-truncate" style="max-width: 300px;">{{ p.content }}</td>
+                            <td class="fw-bold">{{ (p.confidence * 100)|round(1) }}%</td>
+                            <td class="text-end pe-3 text-white-50 small">{{ p.uploaded_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="py-5 text-center opacity-25">
+                <i data-lucide="database-off" class="mb-3" style="width: 48px; height: 48px;"></i>
+                <h6>No logs uploaded by this user yet.</h6>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- User Profile Card -->
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-4 border-0 mb-4 text-center">
+            <div class="d-inline-block rounded-circle p-4 mb-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.2));">
+                <i data-lucide="user" class="text-info" style="width: 64px; height: 64px;"></i>
+            </div>
+            <h4 class="fw-bold text-white mb-1">{{ user.username }}</h4>
+            <p class="text-info small mb-4 text-uppercase fw-extrabold" style="letter-spacing: 2px;">{{ user.role }} Account</p>
+            
+            <div class="text-start bg-dark bg-opacity-50 p-3 rounded-4 mb-4">
+                <div class="mb-3">
+                    <div class="small text-muted text-uppercase fw-bold mb-1" style="font-size: 10px;">Email Identity</div>
+                    <div class="text-white small">{{ user.email }}</div>
+                </div>
+                <div>
+                    <div class="small text-muted text-uppercase fw-bold mb-1" style="font-size: 10px;">Internal Database ID</div>
+                    <div class="text-white-50 small">SYS-{{ user.id }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 border-0">
+            <h6 class="small ls-wide text-uppercase text-muted fw-bold mb-4">Threat Pulse</h6>
+            <div style="height: 200px;"><canvas id="userPulseChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        lucide.createIcons();
+        
+        const ctx = document.getElementById('userPulseChart').getContext('2d');
+        
+        // Fetch stats for this user
+        fetch(`/api/user_stats/{{ user.username }}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    const stats = data.threat_stats;
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Attacks', 'Safe'],
+                            datasets: [{
+                                data: [
+                                    (stats.brute_force + stats.sql_injection + stats.ddos + stats.xss),
+                                    stats.safe
+                                ],
+                                backgroundColor: ['#ef4444', '#10b981'],
+                                borderColor: 'transparent'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            cutout: '70%'
+                        }
+                    });
+                }
+            });
+    });
+</script>
+{% endblock %}

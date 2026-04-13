@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Gateway — Data Lake Architecture{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-5">
+    <div class="col-md-8">
+        <h2 class="fw-extrabold fs-2 mb-1">Data Upload Gateway</h2>
+        <p class="text-muted">Submit security logs securely into the Data Lake for real-time analysis.</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <!-- Manual Log Entry -->
+    <div class="col-12 col-lg-5">
+        <div class="glass-card p-4 p-lg-5 h-100 border-0 card-glass">
+            <h3 class="fw-bold fs-4 mb-3 d-flex align-items-center">
+                <i data-lucide="edit-3" class="me-2 text-info"></i> Manual Entry
+            </h3>
+            <p class="text-muted mb-4 small">Submit a single security log for real-time threat detection.</p>
+            
+            <form id="analyzeForm">
+                <div class="mb-4">
+                    <label for="input_data" class="form-label text-muted small text-uppercase fw-bold">Log Content</label>
+                    <textarea class="form-control bg-dark border-secondary text-white border-opacity-25" id="input_data" name="input_data" rows="6" placeholder="Paste single log string here..." required></textarea>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-premium" id="submitBtn">
+                        <span id="btnText">Analyze Pattern</span>
+                        <span id="btnLoading" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Bulk CSV Upload Feature -->
+    <div class="col-12 col-lg-7">
+        <div class="glass-card p-4 p-lg-5 h-100 border-0 d-flex flex-column">
+            <h3 class="fw-bold fs-4 mb-3 d-flex align-items-center">
+                <i data-lucide="upload-cloud" class="me-2 text-primary"></i> Bulk Analysis
+            </h3>
+            <p class="text-muted mb-4 small">Upload a full dataset (.csv, .log, .txt) for batch processing.</p>
+            
+            <form id="uploadForm" class="flex-grow-1 d-flex flex-column">
+                <div class="upload-drop-zone border border-2 border-dashed border-secondary border-opacity-50 rounded bg-dark bg-opacity-25 p-5 text-center flex-grow-1 d-flex flex-column justify-content-center align-items-center mb-4 transition-all" id="dropZone">
+                    <i data-lucide="file-up" class="mb-3 text-muted" style="width: 48px; height: 48px;"></i>
+                    <h5 class="text-white fw-bold">Drag and drop file here</h5>
+                    <p class="small text-muted mb-3">Limit 5MB per file</p>
+                    <input type="file" id="fileInput" class="d-none" accept=".csv,.log,.txt">
+                    <button type="button" class="btn btn-outline-info btn-sm px-4" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                    <div id="fileNameDisplay" class="mt-3 small text-info fw-bold d-none"></div>
+                </div>
+                
+                <div class="d-grid mt-auto">
+                    <button type="submit" class="btn btn-primary" id="uploadBtn" disabled>
+                        <i data-lucide="server" class="me-2" style="width: 16px;"></i><span id="uploadBtnText">Process Dataset</span>
+                        <span id="uploadLoading" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div id="resultArea" class="glass-card p-4 p-lg-5 mb-4 d-none border border-info border-opacity-50 shadow-lg">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-md-8">
+                    <h3 class="fw-bold fs-4 mb-3">Analysis Result</h3>
+                    <div id="predictionBadge" class="badge rounded-pill mb-3 p-2 px-3 fs-6"></div>
+                    <p id="predictionMessage" class="fs-5"></p>
+                </div>
+                <div class="col-12 col-md-4 text-md-end border-md-start border-secondary border-opacity-25 pt-3 pt-md-0 ps-md-4" id="predictionDetails">
+                    <!-- JS fills details -->
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 p-lg-5 border-0">
+            <h3 class="fw-bold fs-4 mb-4">Your Recent Submissions</h3>
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>File / Log Source</th>
+                            <th>Threat Assessment</th>
+                            <th>Verification</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if uploads %}
+                            {% for upload in uploads %}
+                                <tr>
+                                    <td>
+                                        <div class="text-white small text-truncate" style="max-width: 300px;"><i data-lucide="file-text" class="me-2 text-muted" style="width:14px;"></i>{{ upload[1] }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ 'bg-danger' if upload[4] == 'Attack' else 'bg-success' }} bg-opacity-25 text-{{ 'danger' if upload[4] == 'Attack' else 'success' }} border border-{{ 'danger' if upload[4] == 'Attack' else 'success' }} border-opacity-25 px-3 py-2">
+                                            {{ upload[4] }}
+                                        </span>
+                                    </td>
+                                    <td class="small fw-bold">{{ (upload[5] * 100)|round(1) }}% Match</td>
+                                    <td class="small text-muted">{{ upload[7] }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">No uploads found</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/lucide-static/font/lucide.js"></script>
+<script>
+lucide.createIcons();
+
+// Single Log Analysis
+document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = document.getElementById('submitBtn');
+    const btnLoading = document.getElementById('btnLoading');
+    const inputData = document.getElementById('input_data').value;
+    
+    submitBtn.disabled = true;
+    btnLoading.classList.remove('d-none');
+    
+    try {
+        const formData = new FormData();
+        formData.append('input_data', inputData);
+        const response = await fetch('/predict_anomaly', { method: 'POST', body: formData });
+        const data = await response.json();
+        
+        if (data.success) {
+            const resultArea = document.getElementById('resultArea');
+            resultArea.className = `glass-card p-5 mb-4 border border-${data.is_anomaly?'danger':'success'} border-opacity-50 shadow-lg`;
+            resultArea.classList.remove('d-none');
+            
+            const badge = document.getElementById('predictionBadge');
+            const message = document.getElementById('predictionMessage');
+            
+            if (data.is_anomaly) {
+                badge.className = 'badge rounded-pill bg-danger mb-3 p-2 px-3 fs-6';
+                badge.textContent = 'Attack Signatures Detected';
+                message.innerHTML = `Log matched known <strong>Threat Patterns</strong>.`;
+            } else {
+                badge.className = 'badge rounded-pill bg-success mb-3 p-2 px-3 fs-6';
+                badge.textContent = 'Normal Traffic';
+                message.innerHTML = `No malicious signatures found. Content marked <strong>Safe</strong>.`;
+            }
+            
+            document.getElementById('predictionDetails').innerHTML = `
+                <div class="small text-muted mb-1 text-uppercase fw-bold">Confidence Engine</div>
+                <div class="fs-1 fw-extrabold text-${data.is_anomaly?'danger':'success'}">${data.confidence}%</div>
+            `;
+            
+            setTimeout(() => window.location.reload(), 2500);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (err) {
+        alert('Server communication failed');
+    } finally {
+        submitBtn.disabled = false;
+        btnLoading.classList.add('d-none');
+    }
+});
+
+// Bulk Upload Logic
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const fileNameDisplay = document.getElementById('fileNameDisplay');
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false)
+});
+function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, highlight, false)
+});
+['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, unhighlight, false)
+});
+
+function highlight(e) { dropZone.style.borderColor = '#6366f1'; dropZone.style.background = 'rgba(99, 102, 241, 0.1)'; }
+function unhighlight(e) { dropZone.style.borderColor = ''; dropZone.style.background = ''; }
+
+dropZone.addEventListener('drop', handleDrop, false);
+function handleDrop(e) { updateDisplay(e.dataTransfer.files); }
+fileInput.addEventListener('change', function() { updateDisplay(this.files); });
+
+function updateDisplay(files) {
+    if(files.length > 0) {
+        fileInput.files = files;
+        fileNameDisplay.innerHTML = `<i data-lucide="check-circle" class="me-1" style="width:14px;"></i> ${files[0].name}`;
+        fileNameDisplay.classList.remove('d-none');
+        uploadBtn.disabled = false;
+        lucide.createIcons();
+    }
+}
+
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    uploadBtn.disabled = true;
+    document.getElementById('uploadBtnText').innerText = 'Processing Array...';
+    document.getElementById('uploadLoading').classList.remove('d-none');
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const response = await fetch('/upload_file', { method: 'POST', body: formData });
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(`Bulk processing complete!\n\n${data.message}`);
+            window.location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (err) {
+        alert('Server communication failed');
+    } finally {
+        uploadBtn.disabled = false;
+        document.getElementById('uploadBtnText').innerText = 'Process Dataset';
+        document.getElementById('uploadLoading').classList.add('d-none');
+    }
+});
+</script>
+<style>
+    .transition-all { transition: all 0.3s ease; }
+    .upload-drop-zone.border-dashed { border-style: dashed !important; }
+</style>
+{% endblock %}

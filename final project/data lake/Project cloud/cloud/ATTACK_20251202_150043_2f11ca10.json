@@ -1,0 +1,23 @@
+{
+  "result_id": "2f11ca10-df6e-4fa2-8a08-7c056f4212f0",
+  "prediction": "Attack",
+  "confidence": 0.4347826086956522,
+  "content": "Suspicious outbound connection detected to IP 192.168.1.1. Destination port: 8080. Possible data exf...",
+  "uploaded_by": "mahathi",
+  "timestamp": "2025-12-02 15:00:43",
+  "type": "data_exfiltration",
+  "is_anomaly": true,
+  "detection_reasons": [
+    "Data Exfiltration detected",
+    "Single IP address - normal network activity"
+  ],
+  "details": {
+    "type": "Attack",
+    "subtype": "data_exfiltration",
+    "attack_score": 1,
+    "benign_score": 0.3
+  },
+  "attack_score": 1,
+  "benign_score": 0.3,
+  "status": "ATTACK"
+}

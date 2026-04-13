@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Console — Data Lake Architecture{% endblock %}
+
+{% block content %}
+<style>
+    .admin-tab-btn {
+        background: transparent;
+        border: 1px solid rgba(255,255,255,0.08);
+        color: rgba(255,255,255,0.55);
+        border-radius: 12px;
+        padding: 0.55rem 1.2rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        transition: all 0.25s ease;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .admin-tab-btn:hover { 
+        border-color: rgba(6,182,212,0.4); 
+        color: #06b6d4;
+        background: rgba(6,182,212,0.07);
+    }
+    .admin-tab-btn.active { 
+        background: rgba(6,182,212,0.15);
+        border-color: rgba(6,182,212,0.5);
+        color: #06b6d4;
+        box-shadow: 0 0 16px rgba(6,182,212,0.15);
+    }
+    .admin-panel { 
+        display: none; 
+        animation: panelIn 0.3s ease forwards; 
+    }
+    .admin-panel.active { display: block; }
+    @keyframes panelIn { 
+        from { opacity: 0; transform: translateY(8px); } 
+        to   { opacity: 1; transform: translateY(0); } 
+    }
+    .stat-chip {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 16px;
+        padding: 1.6rem;
+        text-align: center;
+        transition: all 0.25s ease;
+    }
+    .stat-chip:hover { border-color: rgba(6,182,212,0.3); transform: translateY(-3px); }
+    .stat-chip .num { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+    .stat-chip .lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-top: 0.5rem; }
+    .user-row { 
+        border-bottom: 1px solid rgba(255,255,255,0.05); 
+        padding: 0.9rem 0; 
+        transition: background 0.2s;
+        border-radius: 8px;
+    }
+    .user-row:hover { background: rgba(255,255,255,0.03); }
+    .audit-item {
+        background: rgba(255,255,255,0.025);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        transition: border-color 0.2s;
+    }
+    .audit-item:hover { border-color: rgba(6,182,212,0.25); }
+    .form-control, .form-select {
+        background: rgba(255,255,255,0.05) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        color: #fff !important;
+        border-radius: 10px !important;
+        transition: border-color 0.2s;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: rgba(6,182,212,0.5) !important;
+        box-shadow: 0 0 0 3px rgba(6,182,212,0.1) !important;
+        outline: none !important;
+    }
+</style>
+
+<!-- Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 animate-fade-in">
+    <div>
+        <h1 class="fw-extrabold fs-2 mb-1">Control Center</h1>
+        <p class="text-muted small m-0">Global system administration, forensic oversight, and audit trail.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form action="/admin/backup_now" method="POST" class="d-inline">
+            <button type="submit" class="btn btn-sm px-4 fw-bold" style="background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.4);color:#06b6d4;border-radius:10px;">
+                <i data-lucide="cloud-upload" class="me-2" style="width:15px;"></i> S3 Backup
+            </button>
+        </form>
+        <a href="/cleanup_predictions" class="btn btn-sm btn-outline-danger px-4 fw-bold" style="border-radius:10px;" onclick="return confirm('Securely delete ALL log records?')">
+            <i data-lucide="trash-2" class="me-2" style="width:15px;"></i> Purge Logs
+        </a>
+    </div>
+</div>
+
+<!-- Stat Chips -->
+<div class="row g-3 mb-4 animate-fade-in">
+    <div class="col-6 col-md-3">
+        <div class="stat-chip">
+            <div class="num text-info">{{ total_users }}</div>
+            <div class="lbl">Identities</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-chip">
+            <div class="num text-primary">{{ total_logs }}</div>
+            <div class="lbl">Forensic Scans</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-chip">
+            <div class="num text-success" id="storageVal">--</div>
+            <div class="lbl">Disk Usage</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-chip">
+            {% if backup_status.configured %}
+                <div class="num" style="font-size:1.4rem;color:#22c55e;">SYNCED</div>
+            {% else %}
+                <div class="num" style="font-size:1.4rem;color:#ef4444;">OFFLINE</div>
+            {% endif %}
+            <div class="lbl">Cloud Backup</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="d-flex gap-2 flex-wrap mb-4">
+    <button class="admin-tab-btn active" onclick="switchTab('users', this)">
+        <i data-lucide="users" style="width:15px;"></i> Users
+    </button>
+    <button class="admin-tab-btn" onclick="switchTab('provision', this)">
+        <i data-lucide="user-plus" style="width:15px;"></i> Provision
+    </button>
+    <button class="admin-tab-btn" onclick="switchTab('audit', this)">
+        <i data-lucide="activity" style="width:15px;"></i> Audit Trail
+    </button>
+</div>
+
+<!-- ===== PANEL: USERS ===== -->
+<div id="panel-users" class="admin-panel active glass-card p-4 p-lg-5 border-0">
+    <h3 class="fw-bold fs-5 mb-4 d-flex align-items-center">
+        <i data-lucide="users" class="me-2 text-primary" style="width:20px;"></i> Identity Management
+    </h3>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="font-size:0.85rem;">
+            <thead style="border-bottom:1px solid rgba(255,255,255,0.08);">
+                <tr>
+                    <th class="fw-bold text-muted" style="font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;">Username</th>
+                    <th class="fw-bold text-muted" style="font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;">Role</th>
+                    <th class="fw-bold text-muted" style="font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;">Email</th>
+                    <th class="fw-bold text-muted" style="font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;">Joined</th>
+                    <th class="fw-bold text-muted" style="font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if users %}
+                    {% for u in users %}
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                            <td class="fw-bold text-white">{{ u.username }}</td>
+                            <td>
+                                <span class="badge fw-bold px-2 py-1" style="font-size:0.65rem;border-radius:6px;background:{% if u.role=='admin' %}rgba(239,68,68,0.15){% else %}rgba(6,182,212,0.15){% endif %};color:{% if u.role=='admin' %}#ef4444{% else %}#06b6d4{% endif %};border:1px solid {% if u.role=='admin' %}rgba(239,68,68,0.3){% else %}rgba(6,182,212,0.3){% endif %};">
+                                    {{ u.role.upper() }}
+                                </span>
+                            </td>
+                            <td class="text-muted small">{{ u.email }}</td>
+                            <td class="text-muted small">{{ u.created_at[:10] if u.created_at else '—' }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <a href="/admin/view_user/{{ u.id }}" class="text-info text-decoration-none small d-flex align-items-center gap-1">
+                                        <i data-lucide="eye" style="width:13px;"></i> View
+                                    </a>
+                                    <a href="/admin/download_user_report/{{ u.id }}" class="text-info text-decoration-none small d-flex align-items-center gap-1">
+                                        <i data-lucide="file-text" style="width:13px;"></i> Report
+                                    </a>
+                                    {% if u.id != session.get('user_id') %}
+                                        <form action="/admin/delete_user/{{ u.id }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Revoke access for {{ u.username }}?')">
+                                            <button type="submit" class="btn btn-link text-danger p-0 text-decoration-none small d-flex align-items-center gap-1" style="font-size:0.8rem;">
+                                                <i data-lucide="user-x" style="width:13px;"></i> Revoke
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="small text-info opacity-50 fst-italic">You</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="text-center py-5 text-muted opacity-50">No identities provisioned yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== PANEL: PROVISION ===== -->
+<div id="panel-provision" class="admin-panel glass-card p-4 p-lg-5 border-0">
+    <h3 class="fw-bold fs-5 mb-4 d-flex align-items-center">
+        <i data-lucide="user-plus" class="me-2 text-success" style="width:20px;"></i> Provision New User
+    </h3>
+    <form action="/admin/create_user" method="POST" class="row g-3" style="max-width: 520px;">
+        <div class="col-12">
+            <label class="small text-muted fw-bold mb-1">System Username</label>
+            <input type="text" name="username" class="form-control" placeholder="e.g. analyst_01" required>
+        </div>
+        <div class="col-12">
+            <label class="small text-muted fw-bold mb-1">Temporary Password</label>
+            <input type="password" name="password" class="form-control" placeholder="Min 8 characters" required>
+        </div>
+        <div class="col-12">
+            <label class="small text-muted fw-bold mb-1">Email Address</label>
+            <input type="email" name="email" class="form-control" placeholder="user@company.com" required>
+        </div>
+        <div class="col-12">
+            <label class="small text-muted fw-bold mb-1">Access Role</label>
+            <select name="role" class="form-select" required>
+                <option value="user">Security Analyst (User)</option>
+                <option value="admin">System Administrator</option>
+            </select>
+        </div>
+        <div class="col-12 pt-2">
+            <button type="submit" class="btn fw-bold px-5" style="background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.4);color:#06b6d4;border-radius:10px;transition:all 0.2s;">
+                <i data-lucide="shield-check" class="me-2" style="width:15px;"></i> Authorize Access
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- ===== PANEL: AUDIT TRAIL ===== -->
+<div id="panel-audit" class="admin-panel glass-card p-4 p-lg-5 border-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold fs-5 d-flex align-items-center m-0">
+            <i data-lucide="activity" class="me-2 text-warning" style="width:20px;"></i> System Audit Trail
+        </h3>
+        <span class="badge px-3 py-2" style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#22c55e;font-size:0.7rem;border-radius:8px;">● LIVE</span>
+    </div>
+    <div id="auditFeed" class="d-flex flex-column gap-3" style="max-height:420px;overflow-y:auto;">
+        <div class="audit-item">
+            <div class="d-flex justify-content-between mb-1">
+                <strong class="text-white small">System Audit Active</strong>
+                <span class="text-muted" style="font-size:0.7rem;">Just now</span>
+            </div>
+            <div class="text-muted" style="font-size:0.75rem;">All logins, uploads, and forensic scans are being tracked.</div>
+        </div>
+        {% for u in users %}
+        <div class="audit-item">
+            <div class="d-flex justify-content-between mb-1">
+                <strong class="text-info small">{{ u.username }}</strong>
+                <span class="badge px-2" style="font-size:0.6rem;background:rgba(6,182,212,0.1);color:#06b6d4;border-radius:6px;">{{ u.role.upper() }}</span>
+            </div>
+            <div class="text-muted" style="font-size:0.75rem;">Account provisioned — {{ u.created_at[:16] if u.created_at else 'unknown' }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function switchTab(name, btn) {
+        // Hide all panels
+        document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+        // Show target
+        const panel = document.getElementById('panel-' + name);
+        if (panel) panel.classList.add('active');
+        if (btn) btn.classList.add('active');
+        // Force lucide re-render for newly shown icons
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function fetchMetrics() {
+        try {
+            const res = await fetch('/api/storage_metrics');
+            const data = await res.json();
+            if (!data.error) {
+                document.getElementById('storageVal').innerText = data.total_mb + ' MB';
+            }
+        } catch(e) {
+            document.getElementById('storageVal').innerText = 'N/A';
+        }
+    }
+    fetchMetrics();
+</script>
+{% endblock %}

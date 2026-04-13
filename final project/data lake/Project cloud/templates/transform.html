@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}ETL Transform Studio — Data Lake Architecture{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-5">
+    <div class="col-md-8">
+        <h2 class="fw-extrabold fs-2 mb-1">Data Lake Transform Studio</h2>
+        <p class="text-muted">Extract, transform and normalize raw CSV datasets natively in the Data Lake.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Action Panel -->
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-4 h-100 border-0">
+            <h4 class="fw-bold fs-5 mb-4"><i data-lucide="settings-2" class="me-2 text-info"></i>Pipeline Setup</h4>
+            
+            <form id="transformForm">
+                <div class="mb-4">
+                    <label class="form-label small text-muted text-uppercase fw-bold">1. Upload Raw Dataset</label>
+                    <input class="form-control bg-dark border-secondary text-white border-opacity-25" type="file" id="csvFile" accept=".csv" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="form-label small text-muted text-uppercase fw-bold">2. Select Transformation</label>
+                    <select class="form-select bg-dark border-secondary text-white border-opacity-25" id="actionName" required>
+                        <option value="drop_nulls">Clean: Drop NULL Rows</option>
+                        <option value="uppercase">Format: Convert to UPPERCASE</option>
+                        <option value="normalize">Math: Min-Max Scale (0 to 1)</option>
+                    </select>
+                </div>
+                
+                <div class="mb-5" id="colWrapper">
+                    <label class="form-label small text-muted text-uppercase fw-bold">3. Target Column Name</label>
+                    <input type="text" class="form-control bg-dark border-secondary text-white border-opacity-25" id="targetCol" placeholder="e.g., Confidence, IP_Address">
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-premium d-flex justify-content-center align-items-center" id="runBtn">
+                        <i data-lucide="play" class="me-2" style="width: 18px;"></i>
+                        <span>Run Transformation</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Results / Data Preview -->
+    <div class="col-12 col-lg-8">
+        <div class="glass-card p-4 h-100 border-0 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold fs-5 m-0"><i data-lucide="table" class="me-2 text-primary"></i>Output Preview</h4>
+                <div id="statusBadge" class="badge bg-secondary bg-opacity-25 text-white border border-secondary border-opacity-25 p-2">Ready</div>
+            </div>
+            
+            <div id="statsBar" class="row g-2 mb-4 d-none">
+                <div class="col-6"><div class="p-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 rounded text-center"><div class="small text-muted text-uppercase mb-1">Rows Processed</div><div class="fs-4 fw-bold text-white shadow-sm" id="statRows">0</div></div></div>
+                <div class="col-6"><div class="p-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 rounded text-center"><div class="small text-muted text-uppercase mb-1">Total Columns</div><div class="fs-4 fw-bold text-white shadow-sm" id="statCols">0</div></div></div>
+            </div>
+            
+            <div class="flex-grow-1 position-relative" style="min-height: 250px;">
+                <div id="loader" class="position-absolute top-50 start-50 translate-middle d-none text-center">
+                    <div class="spinner-border text-info mb-2" role="status"></div>
+                    <div class="text-muted small">Processing DataFrame...</div>
+                </div>
+                
+                <div id="previewArea" class="table-responsive d-none">
+                    <table class="table table-sm table-glass table-hover m-0" style="font-size: 0.85rem;" id="dataTable">
+                        <thead id="tblHead"></thead>
+                        <tbody id="tblBody"></tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyState" class="position-absolute top-50 start-50 translate-middle text-center w-100 opacity-50">
+                    <i data-lucide="database" class="mb-3" style="width: 48px; height: 48px; color: var(--text-muted);"></i>
+                    <p class="text-muted m-0">Upload a CSV to preview transformation output.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/lucide-static/font/lucide.js"></script>
+<script>
+    lucide.createIcons();
+    
+    const form = document.getElementById('transformForm');
+    const select = document.getElementById('actionName');
+    const colWrapper = document.getElementById('colWrapper');
+    
+    // Toggle column input based on action
+    select.addEventListener('change', () => {
+        if(select.value === 'drop_nulls') {
+            colWrapper.style.opacity = '0.3';
+            document.getElementById('targetCol').disabled = true;
+        } else {
+            colWrapper.style.opacity = '1';
+            document.getElementById('targetCol').disabled = false;
+        }
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const file = document.getElementById('csvFile').files[0];
+        const action = select.value;
+        const col = document.getElementById('targetCol').value;
+        const btn = document.getElementById('runBtn');
+        
+        // UI reset
+        document.getElementById('emptyState').classList.add('d-none');
+        document.getElementById('previewArea').classList.add('d-none');
+        document.getElementById('statsBar').classList.add('d-none');
+        document.getElementById('loader').classList.remove('d-none');
+        document.getElementById('statusBadge').className = 'badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 p-2';
+        document.getElementById('statusBadge').innerText = 'Processing ETL Pivot...';
+        btn.disabled = true;
+        
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('action', action);
+            if(col) formData.append('column', col);
+            
+            const res = await fetch('/api/transform', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            if(data.success) {
+                document.getElementById('statRows').innerText = data.rows.toLocaleString();
+                document.getElementById('statCols').innerText = data.columns.length.toLocaleString();
+                document.getElementById('statsBar').classList.remove('d-none');
+                
+                // Build table
+                const head = document.getElementById('tblHead');
+                const body = document.getElementById('tblBody');
+                head.innerHTML = '<tr>' + data.columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
+                body.innerHTML = data.preview.map(row => {
+                    return '<tr>' + data.columns.map(c => {
+                        let val = row[c];
+                        if(typeof val === 'number') val = val.toFixed(4).replace(/\.0000$/, '');
+                        return `<td>${val}</td>`;
+                    }).join('') + '</tr>';
+                }).join('');
+                
+                document.getElementById('loader').classList.add('d-none');
+                document.getElementById('previewArea').classList.remove('d-none');
+                document.getElementById('statusBadge').className = 'badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 p-2';
+                document.getElementById('statusBadge').innerText = 'Transformation Complete';
+            } else {
+                alert("ETL Error: " + data.error);
+                document.getElementById('loader').classList.add('d-none');
+                document.getElementById('emptyState').classList.remove('d-none');
+                document.getElementById('statusBadge').className = 'badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 p-2';
+                document.getElementById('statusBadge').innerText = 'Failed';
+            }
+        } catch(err) {
+            alert('Failed to connect to ETL engine');
+            document.getElementById('loader').classList.add('d-none');
+            document.getElementById('emptyState').classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Audit Vault | Data Lake Architecture{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 min-vh-100">
+    <!-- Header Area -->
+    <div class="glass-card p-5 border-0 mb-5 animate-fade-in relative overflow-hidden">
+        <div class="row align-items-center position-relative z-index-1">
+            <div class="col-lg-8">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="p-4 bg-info bg-opacity-10 rounded-4 me-4 border border-info border-opacity-25 shadow-lg">
+                        <i data-lucide="archive" class="text-info" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <div>
+                        <h1 class="display-5 fw-bold text-white mb-1">Intelligence Archive</h1>
+                        <p class="text-muted fw-semibold mb-0" style="letter-spacing: 0.5px;">Centralized behavioral vault for all synchronized threat telemetries.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <div class="d-inline-flex align-items-center px-4 py-2 bg-dark bg-opacity-25 rounded-pill border border-secondary border-opacity-10">
+                    <span class="pulse-dot bg-info rounded-circle me-3" style="width: 10px; height: 10px;"></span>
+                    <span class="small fw-bold text-white-50">HISTORICAL LEDGER ACTIVE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Results Grid -->
+    <div class="glass-card p-0 border-0 overflow-hidden animate-fade-in" style="animation-delay: 0.2s;">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover border-0 m-0 align-middle">
+                <thead>
+                    <tr class="bg-dark bg-opacity-50 text-muted small text-uppercase" style="letter-spacing: 1px;">
+                        <th class="ps-5 py-4 border-0">Outcome</th>
+                        <th class="py-4 border-0">Subject / Intelligence Identifier</th>
+                        <th class="py-4 border-0 text-center">Originator / Sender</th>
+                        <th class="pe-5 py-4 border-0 text-end">Handshake Time</th>
+                    </tr>
+                </thead>
+                <tbody class="border-top border-secondary border-opacity-10">
+                    {% if history %}
+                        {% for h in history %}
+                        <tr class="log-row border-bottom border-white border-opacity-5">
+                            <td class="ps-5 py-4">
+                                <span class="badge bg-{{ 'danger' if h.is_suspicious else 'success' }} bg-opacity-10 text-{{ 'danger' if h.is_suspicious else 'success' }} border border-{{ 'danger' if h.is_suspicious else 'success' }} border-opacity-10 px-3 py-2" style="font-size: 10px;">
+                                    {{ 'QUARANTINED' if h.is_suspicious else 'VALIDATED' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-white fs-6 mb-1">{{ h.subject }}</div>
+                                <div class="text-info small opacity-75 fw-semibold d-flex align-items-center">
+                                    <i data-lucide="tag" class="me-1" style="width: 12px;"></i> {{ h.threat_type }}
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div class="text-white small fw-bold">{{ h.from_name }}</div>
+                                <div class="text-muted" style="font-size: 10px;">{{ h.from_email }}</div>
+                            </td>
+                            <td class="pe-5 text-end text-muted small fw-semibold">{{ h.audit_date }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="py-5 text-center">
+                                <div class="py-5 opacity-25">
+                                    <i data-lucide="folder-search" class="mb-3" style="width: 48px; height: 48px;"></i>
+                                    <h4 class="fw-bold">No Records Discovered</h4>
+                                    <p class="small">Perform a Log Forensic scan from the dashboard to begin the synchronization process.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

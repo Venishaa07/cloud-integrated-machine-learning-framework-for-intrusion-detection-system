@@ -1,0 +1,253 @@
+/* =========================================
+   PREMIUM MODERN DASHBOARD DESIGN SYSTEM
+   ========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    /* Core Layout Colors (Slate/Gray scaling) */
+    --bg-base: #030712;
+    --bg-surface: #111827;
+    --bg-surface-hover: #1f2937;
+    --border-subtle: #374151;
+    --border-strong: #4b5563;
+    
+    /* Text Colors */
+    --text-primary: #f9fafb;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+
+    /* Theme Identity (Changes based on body classes) */
+    --accent-main: #3b82f6; /* Blue default */
+    --accent-glow: rgba(59, 130, 246, 0.5);
+    --accent-bg: rgba(59, 130, 246, 0.1);
+    
+    /* Layout Variables */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================
+   ROLE-BASED DYNAMIC THEMES
+   ========================================= */
+
+/* SENDER: Data Producer (Cyan Pipeline Theme) */
+body.theme-producer {
+    background: radial-gradient(circle at top right, #030712, #082f49 150%);
+    --accent-main: #06b6d4;
+    --accent-glow: rgba(6, 182, 212, 0.4);
+    --accent-bg: rgba(6, 182, 212, 0.1);
+}
+
+/* RECEIVER: Security Analyst (Crimson Alert Theme) */
+body.theme-analyst {
+    background: radial-gradient(circle at top right, #030712, #450a0a 150%);
+    --accent-main: #ef4444;
+    --accent-glow: rgba(239, 68, 68, 0.4);
+    --accent-bg: rgba(239, 68, 68, 0.1);
+}
+
+/* ADMIN: System Admin (Deep Violet Protocol) */
+body.theme-admin {
+    background: radial-gradient(circle at top right, #030712, #312e81 150%);
+    --accent-main: #8b5cf6;
+    --accent-glow: rgba(139, 92, 246, 0.4);
+    --accent-bg: rgba(139, 92, 246, 0.1);
+}
+
+/* =========================================
+   CORE UI COMPONENTS
+   ========================================= */
+
+/* Modern Top Navigation */
+.navbar-glass {
+    background: rgba(17, 24, 39, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 1rem 0;
+}
+
+.navbar-brand span {
+    background: linear-gradient(to right, #ffffff, var(--text-secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+/* Universal Dashboard Cards (Replacing Glassmorphism) */
+.glass-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    transition: var(--transition-fast);
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+    opacity: 0.3;
+}
+
+.glass-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+}
+
+/* Premium Buttons */
+.btn {
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    padding: 0.6rem 1.25rem;
+    transition: var(--transition-fast);
+}
+
+.btn-premium {
+    background-color: var(--accent-main);
+    color: #ffffff !important;
+    border: 1px solid transparent;
+    box-shadow: 0 0 15px var(--accent-glow);
+}
+
+.btn-premium:hover {
+    background-color: #ffffff;
+    color: #030712 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 0 25px var(--accent-glow);
+}
+
+/* Form Controls & Inputs */
+.form-control, .form-select {
+    background-color: #1f2937 !important;
+    border: 1px solid var(--border-subtle) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    transition: var(--transition-fast);
+}
+
+.form-control:focus, .form-select:focus {
+    background-color: #111827 !important;
+    border-color: var(--accent-main) !important;
+    box-shadow: 0 0 0 3px var(--accent-bg) !important;
+}
+
+/* Modern Datatables */
+.table-glass {
+    color: var(--text-primary);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-glass th {
+    background-color: #1f2937;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    padding: 1rem;
+    border: none;
+    border-bottom: 2px solid var(--border-subtle);
+}
+
+.table-glass td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: transparent;
+    vertical-align: middle;
+}
+
+.table-glass tr {
+    transition: var(--transition-fast);
+}
+
+.table-glass tbody tr:hover td {
+    background-color: var(--bg-surface-hover);
+}
+
+/* Metric / Stats Displays */
+.stats-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2.5rem 1rem;
+    border-top: 3px solid var(--accent-main);
+}
+
+.stats-value {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+    text-shadow: 0 0 20px var(--accent-glow);
+}
+
+.stats-label {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+/* Utilities */
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.badge {
+    padding: 0.5em 0.8em;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    letter-spacing: 0.5px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-base);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--border-strong);
+}
+
+/* Animations */
+.animate-fade-in {
+    animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUpFade {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}

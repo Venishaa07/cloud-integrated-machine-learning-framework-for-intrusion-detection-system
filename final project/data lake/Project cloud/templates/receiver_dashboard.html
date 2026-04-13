@@ -1,0 +1,546 @@
+{% extends 'base.html' %}
+{% block title %}Receiver Dashboard | Data Lake Architecture{% endblock %}
+
+{% block content %}
+<!-- Welcome Header -->
+<div class="row g-4 mb-5 animate-fade-in">
+    <div class="col-12">
+        <div class="glass-card p-4 border-0 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h1 class="display-6 fw-bold text-white mb-2">Intelligence Center</h1>
+                <p class="text-muted small ls-wide m-0 dynamic-status">Review incoming log telemetry and manage AI-driven security responses.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .typing-cursor { display: inline-block; width: 8px; height: 18px; background-color: #06b6d4; animation: blink 1s step-end infinite; vertical-align: middle; margin-left: 2px; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+</style>
+
+<!-- GMAIL DATA CONNECTOR (Feature Upgrade) -->
+<div class="row g-4 mb-5">
+    <div class="col-12">
+        <div class="premium-card p-4 border border-primary border-opacity-25" style="border-radius: 24px;">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-pill p-2 me-3 flex-shrink-0" style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3);">
+                        <i data-lucide="database-zap" class="text-info" style="width: 24px; height: 24px;"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-extrabold m-0" style="letter-spacing: -0.5px;">Logs Forensic Analysis</h4>
+                        <p class="text-muted small m-0 ls-wide">Historical log telemetry scanning and deep behavioral auditing.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <div class="text-end me-2 d-none d-sm-block">
+                        <div class="small text-muted text-uppercase fw-bold" style="font-size: 8px; letter-spacing: 1px;">Global Risk Score</div>
+                        <div class="d-flex align-items-center justify-content-end gap-2">
+                            <div class="progress bg-dark bg-opacity-50" style="width: 60px; height: 3px;">
+                                <div id="globalRiskBar" class="progress-bar bg-success" style="width: 0%; transition: all 1s ease;"></div>
+                            </div>
+                            <span id="globalRiskLabel" class="fw-bold text-success" style="font-size: 10px;">SECURE</span>
+                        </div>
+                    </div>
+                    <div id="date_filter_container" class="d-none align-items-center gap-2 me-2 pe-3 border-end border-white border-opacity-10 position-relative">
+                        <i data-lucide="calendar" class="text-white-50 d-none d-sm-block" style="width: 14px;"></i>
+                        <input type="date" id="scan_date" 
+                               class="form-control form-control-sm bg-dark bg-opacity-25 border-info border-opacity-25 text-white rounded-pill px-3" 
+                               style="width: 130px; font-size: 10px; height: 32px;"
+                               onchange="this.classList.toggle('border-info', this.value !== '')">
+                    </div>
+                    <div class="d-flex gap-2">
+                        <input type="file" id="logFileUpload" class="d-none" accept=".csv,.txt" onchange="handleFileUpload(this)">
+                        <button class="btn btn-primary btn-sm px-4 shadow-sm fw-bold" style="border-radius: 8px;" onclick="document.getElementById('logFileUpload').click()">
+                            <i data-lucide="upload-cloud" class="me-2" style="width: 14px;"></i> Upload Company Logs
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="gmailLoader" class="d-none py-5">
+                <div class="row align-items-center justify-content-center">
+                    <div class="col-md-8">
+                        <div class="mb-4 d-flex justify-content-between align-items-end">
+                            <div>
+                                <h6 class="fw-bold text-info mb-1" id="loaderTitle">Neural Log Processor</h4>
+                                <p class="small text-muted mb-0" id="loaderStatus">Initializing deep forensic scan...</p>
+                            </div>
+                            <div class="text-info fw-bold" id="loaderPercent">0%</div>
+                        </div>
+                        <div class="progress bg-dark bg-opacity-50" style="height: 6px; border-radius: 10px;">
+                            <div id="loaderBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: 0%; border-radius: 10px; transition: width 0.5s ease;"></div>
+                        </div>
+                        <div class="mt-4 d-flex gap-4 justify-content-center opacity-75">
+                            <div class="small d-flex align-items-center text-muted"><i data-lucide="shield-check" class="me-2 text-success" style="width: 14px;"></i> SSL Active</div>
+                            <div class="small d-flex align-items-center text-muted"><i data-lucide="database" class="me-2 text-info" style="width: 14px;"></i> Lake Syncing</div>
+                            <div class="small d-flex align-items-center text-muted"><i data-lucide="activity" class="me-2 text-warning" style="width: 14px;"></i> Entropy Scan</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gmailEmpty" class="py-5 text-center opacity-25">
+                <i data-lucide="database" class="mb-3" style="width: 48px; height: 48px;"></i>
+                <h6 class="fw-bold">No active scan. Ready for deep log telemetry audit.</h6>
+            </div>
+
+            <div id="gmailList" class="d-none" style="max-height: 500px; overflow-y: auto;">
+                <!-- Dynamically filled table -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Dash Metrics -->
+<div class="row g-4 mb-5">
+    <!-- Charts -->
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-4 h-100 border-0">
+            <h6 class="small ls-wide text-uppercase text-muted fw-bold mb-4">Thread Distribution</h6>
+            <div style="height: 240px;"><canvas id="pieChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-4 h-100 border-0">
+            <h6 class="small ls-wide text-uppercase text-muted fw-bold mb-4">Top Detected Threats</h6>
+            <div style="height: 240px;"><canvas id="barChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-4 h-100 border-0">
+            <h6 class="small ls-wide text-uppercase text-muted fw-bold mb-4">Threat Vector Map</h6>
+            <div style="height: 240px;"><canvas id="radarChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js and Lucide Icons -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Chart.js Theme Config
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = 'Inter';
+    const gridColor = 'rgba(255,255,255,0.05)';
+    const tooltips = { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleColor: '#fff', bodyColor: '#cbd5e1', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 };
+
+    let pieChart, barChart, radarChart;
+    let globalEmails = []; 
+    let globalStats = null;
+    function initCharts() {
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        const radarCtx = document.getElementById('radarChart').getContext('2d');
+
+        pieChart = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: { labels: ['Attacks', 'Normal'], datasets: [{ data: [0, 0], backgroundColor: ['#ef4444', '#10b981'], borderWidth: 0 }] },
+            options: { cutout: '75%', plugins: { legend: { position: 'bottom' }, tooltip: tooltips } }
+        });
+
+        barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: { 
+                labels: ['Brute Force', 'SQLi', 'DDoS', 'XSS', 'CSRF', 'Phishing', 'Malware', 'Other', 'Safe'], 
+                datasets: [{ 
+                    label: 'Threat Count',
+                    data: [0, 0, 0, 0, 0, 0, 0, 0, 0], 
+                    backgroundColor: ['#ef4444', '#a855f7', '#3b82f6', '#f59e0b', '#f97316', '#ec4899', '#8b5cf6', '#6b7280', '#10b981'],
+                    borderRadius: 5
+                }] 
+            },
+            options: { 
+                plugins: { legend: { display: false }, tooltip: tooltips }, 
+                scales: { 
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { stepSize: 1 } }, 
+                    x: { grid: { display: false } } 
+                } 
+            }
+        });
+
+        radarChart = new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: ['URL Entropy', 'Sender Reputation', 'File Signatures', 'Pattern Match', 'Link Redirects'],
+                datasets: [{
+                    label: 'Current Threat Surface',
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: 'rgba(6, 182, 212, 0.2)',
+                    borderColor: '#06b6d4',
+                    pointBackgroundColor: '#06b6d4',
+                    borderWidth: 2
+                }]
+            },
+            options: { scales: { r: { angleLines: { color: gridColor }, grid: { color: gridColor }, pointLabels: { font: { size: 10 } }, ticks: { display: false } } } }
+        });
+    }
+
+    async function runAiCopilot(specificSubject) {
+        const statusEl = document.querySelector('.dynamic-status');
+        statusEl.innerHTML = '<div class="d-flex align-items-center gap-2 text-info"><div class="spinner-border spinner-border-sm"></div> AI Copilot is analyzing neural nodes...</div>';
+        
+        try {
+            const response = await fetch('/api/ai_copilot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subject: specificSubject || "Global Summary" })
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                const text = data.analysis;
+                let i = 0;
+                function typeWriter() {
+                    if (i < text.length) {
+                        statusEl.innerHTML = text.substring(0, i+1) + '<span class="typing-cursor"></span>';
+                        i++;
+                        setTimeout(typeWriter, text[i-1] === '.' ? 300 : 15);
+                    }
+                }
+                typeWriter();
+            } else {
+                statusEl.innerText = "⚠️ AI Copilot is currently recalibrating systems.";
+            }
+        } catch (err) {
+            statusEl.innerText = "❌ Neural link failed. Please check network.";
+        }
+    }
+
+
+    async function handleFileUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const list = document.getElementById('gmailList');
+        const loader = document.getElementById('gmailLoader');
+        const empty = document.getElementById('gmailEmpty');
+        const loaderBar = document.getElementById('loaderBar');
+        const loaderPercent = document.getElementById('loaderPercent');
+        const loaderStatus = document.getElementById('loaderStatus');
+        const loaderTitle = document.getElementById('loaderTitle');
+
+        empty.classList.add('d-none');
+        list.classList.add('d-none');
+        loader.classList.remove('d-none');
+        
+        // Progress simulation
+        let p = 0;
+        const interval = setInterval(() => {
+            p += 15; // Increased speed (was 5)
+            if (p <= 95) {
+                loaderBar.style.width = p + '%';
+                loaderPercent.innerText = p + '%';
+                if (p > 30) loaderStatus.innerText = 'Neural pattern matching active...';
+                if (p > 70) loaderStatus.innerText = 'Finalizing forensic report...';
+            }
+        }, 60); // Reduced interval (was 100)
+
+        try {
+            const res = await fetch('/api/upload_logs', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            
+            clearInterval(interval);
+            loaderBar.style.width = '100%';
+            loaderPercent.innerText = '100%';
+            loaderStatus.innerText = "Analysis Complete!";
+            await new Promise(r => setTimeout(r, 500));
+            
+            if(data.success) {
+                renderLogs(data.logs);
+                updateChartsFromLogs(data.logs);
+                document.querySelector('.dynamic-status').innerText = data.message;
+            } else {
+                alert("Upload Failed: " + data.error);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Connection error occurred during forensic scan.");
+        } finally {
+            loader.classList.add('d-none');
+            list.classList.remove('d-none');
+            input.value = ''; // Reset input
+        }
+    }
+
+    // Compute stats directly from log results and update all charts
+    function updateChartsFromLogs(logs) {
+        const s = {
+            brute_force: 0, sql_injection: 0, ddos: 0, xss: 0,
+            csrf: 0, phishing: 0, malware: 0, other_attack: 0, safe: 0
+        };
+
+        const keyMap = [
+            [['brute'],              'brute_force'],
+            [['sql', 'sql_injection'],'sql_injection'],
+            [['ddos', 'denial', 'dos'], 'ddos'],
+            [['xss', 'cross'],       'xss'],
+            [['csrf'],               'csrf'],
+            [['phish', 'credential'],'phishing'],
+            [['malware', 'ransom'],  'malware'],
+        ];
+
+        for (const log of logs) {
+            if (!log.is_suspicious) { s.safe++; continue; }
+            const t = (log.threat_type || '').toLowerCase();
+            let matched = false;
+            for (const [keywords, key] of keyMap) {
+                if (keywords.some(k => t.includes(k))) {
+                    s[key]++; matched = true; break;
+                }
+            }
+            if (!matched) s.other_attack++;
+        }
+
+        // Accumulate with any previously set globalStats
+        if (globalStats) {
+            for (const k of Object.keys(s)) s[k] = (s[k] || 0) + (globalStats[k] || 0);
+        }
+        globalStats = s;
+
+        const totalAttacks = s.brute_force + s.sql_injection + s.ddos + s.xss
+            + s.csrf + s.phishing + s.malware + s.other_attack;
+        const totalNormal  = s.safe;
+
+        // Pie chart
+        pieChart.data.datasets[0].data = totalAttacks + totalNormal === 0
+            ? [0, 0] : [totalAttacks, totalNormal];
+        pieChart.update();
+
+        // Bar chart — 9 categories
+        barChart.data.datasets[0].data = [
+            s.brute_force, s.sql_injection, s.ddos,
+            s.xss, s.csrf, s.phishing, s.malware,
+            s.other_attack, s.safe
+        ];
+        barChart.update();
+
+        // Radar chart — proportional
+        const scale = totalAttacks > 0 ? 100 / totalAttacks : 0;
+        radarChart.data.datasets[0].data = [
+            s.brute_force * scale, s.sql_injection * scale,
+            s.ddos * scale, s.xss * scale, s.phishing * scale
+        ];
+        radarChart.update();
+
+        updateRiskScore(totalAttacks, totalAttacks + totalNormal);
+    }
+
+    async function fetchStats() {
+        try {
+            const res = await fetch(`/api/user_stats/{{ session['username'] }}`);
+            const data = await res.json();
+            if(data.success) {
+                updateChartsFromLogs(
+                    Object.entries(data.threat_stats).flatMap(([type, count]) =>
+                        Array.from({length: count}, () => ({ is_suspicious: type !== 'safe', threat_type: type }))
+                    )
+                );
+            }
+        } catch(err) { console.error("Stats fetch fail", err); }
+    }
+
+    function renderLogs(logs) {
+        const list = document.getElementById('gmailList');
+        const empty = document.getElementById('gmailEmpty');
+        globalEmails = logs;
+        
+        if (!logs || logs.length === 0) {
+            empty.classList.remove('d-none');
+            list.classList.add('d-none');
+            list.innerHTML = "";
+            return;
+        }
+
+        empty.classList.add('d-none');
+        list.classList.remove('d-none');
+
+        list.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-dark table-hover border-0 m-0" style="font-size: 0.85rem;">
+                <thead>
+                    <tr class="bg-dark bg-opacity-50">
+                        <th class="border-0 ps-3">Threat Level</th>
+                        <th class="border-0">Source Node</th>
+                        <th class="border-0">Log Snippet</th>
+                        <th class="border-0">Risk Profile</th>
+                        <th class="border-0">Timestamp</th>
+                        <th class="border-0 pe-3 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="inboxRows"></tbody>
+            </table>
+        </div>`;
+
+        const rows = logs.map(e => `
+            <tr class="log-row border-bottom border-secondary border-opacity-10 align-middle" style="cursor: pointer;" onclick="toggleForensics('${e.id}')">
+                <td class="ps-3 py-3">
+                    <span class="badge bg-${e.is_suspicious ? 'danger' : 'success'} bg-opacity-10 text-${e.is_suspicious ? 'danger' : 'success'} border border-${e.is_suspicious ? 'danger' : 'success'} border-opacity-10" style="font-size: 9px;">
+                        ${e.is_suspicious ? 'THREAT' : 'SECURE'}
+                    </span>
+                </td>
+                <td>
+                    <div class="fw-bold text-white">Security Uplink</div>
+                    <div class="text-muted" style="font-size: 10px;">forensics@data-lake.local</div>
+                </td>
+                <td class="text-white-50">${e.subject}</td>
+                <td>
+                    <span class="small badge text-info border border-info border-opacity-25 bg-info bg-opacity-10">${e.threat_type.toUpperCase()}</span>
+                </td>
+                <td class="text-white-50 opacity-75 small">${e.date}</td>
+                <td class="text-end pe-3">
+                    <button class="btn btn-link btn-sm text-info text-decoration-none p-0 d-flex align-items-center gap-1" onclick="event.stopPropagation(); runAiCopilot('${(e.subject || "").replace(/['"\\\n\r]/g, " ")}')">
+                        <i data-lucide="sparkles" style="width: 12px;"></i> Ask AI
+                    </button>
+                </td>
+            </tr>
+            <tr id="forensics-${e.id}" class="d-none bg-dark bg-opacity-25">
+                <td colspan="6" class="p-4 border-0">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-6 border-md-end border-secondary border-opacity-25">
+                            <div class="small text-info text-uppercase fw-extrabold mb-3" style="letter-spacing: 1px;">Cloud Forensic Result</div>
+                            <div class="mb-2 d-flex justify-content-between align-items-center">
+                                <span class="small text-white-50 text-opacity-50">Content Status:</span>
+                                <span class="badge ${e.is_suspicious ? 'bg-danger' : 'bg-success'} bg-opacity-10 text-${e.is_suspicious ? 'danger' : 'success'}">${(e.threat_type || 'Unknown').toUpperCase()} DETECTED</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 ps-md-4">
+                            <div class="small text-muted text-uppercase fw-bold mb-3">AI Recommendations</div>
+                            <div class="text-white-50 small">${e.is_suspicious ? 'System isolation and node-level audit recommended.' : 'Patterns verified. No immediate risk identified.'}</div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        document.getElementById('inboxRows').innerHTML = rows;
+        lucide.createIcons();
+    }
+
+    async function scanLogs() {
+        // This function is now deprecated in favor of handleFileUpload and loadHistory
+    }
+
+    function toggleForensics(id) {
+        const row = document.getElementById(`forensics-${id}`);
+        const isHidden = row.classList.contains('d-none');
+        
+        document.querySelectorAll('[id^="forensics-"]').forEach(r => r.classList.add('d-none'));
+        
+        if (isHidden) {
+            row.classList.remove('d-none');
+            const email = globalEmails.find(e => e.id === id);
+            if (email) {
+                // Pie: show this log only
+                pieChart.data.datasets[0].data = [
+                    email.is_suspicious ? 1 : 0,
+                    email.is_suspicious ? 0 : 1
+                ];
+                pieChart.update();
+
+                // Bar: highlight only the clicked log's threat type
+                const barData = [0, 0, 0, 0, 0, 0, 0, 0, 0]; // 9 slots
+                const catMap = [
+                    ['brute'],                  // 0
+                    ['sql', 'sql_injection'],   // 1
+                    ['ddos', 'denial', 'dos'],  // 2
+                    ['xss', 'cross'],           // 3
+                    ['csrf'],                   // 4
+                    ['phish', 'credential'],    // 5
+                    ['malware', 'ransom'],      // 6
+                ];
+                if (email.is_suspicious) {
+                    const t = (email.threat_type || '').toLowerCase();
+                    let placed = false;
+                    for (let i = 0; i < catMap.length; i++) {
+                        if (catMap[i].some(k => t.includes(k))) {
+                            barData[i] = 1; placed = true; break;
+                        }
+                    }
+                    if (!placed) barData[7] = 1; // "Other"
+                } else {
+                    barData[8] = 1; // "Safe"
+                }
+                barChart.data.datasets[0].data = barData;
+                barChart.update();
+
+                // Radar: show threat surface for this log
+                radarChart.data.datasets[0].data = [
+                    email.is_suspicious ? 85 : 10,
+                    email.is_suspicious ? 65 : 5,
+                    email.is_suspicious ? 90 : 15,
+                    email.is_suspicious ? 75 : 10,
+                    email.is_suspicious ? 45 : 80
+                ];
+                radarChart.update();
+
+                updateRiskScore(email.is_suspicious ? 1 : 0, 1);
+            }
+        } else {
+            // Row collapsed — restore full session stats
+            if (globalStats) updateChartsFromLogs([]);
+        }
+    }
+
+
+    function updateRiskScore(attacks, total) {
+        const bar = document.getElementById('globalRiskBar');
+        const label = document.getElementById('globalRiskLabel');
+        const percent = total > 0 ? (attacks / total) * 100 : 0;
+        
+        bar.style.width = percent + '%';
+        if (percent > 30) {
+            bar.className = 'progress-bar bg-danger';
+            label.innerText = 'CRITICAL';
+            label.className = 'fw-bold text-danger';
+        } else if (percent > 0) {
+            bar.className = 'progress-bar bg-warning';
+            label.innerText = 'ELEVATED';
+            label.className = 'fw-bold text-warning';
+        } else {
+            bar.className = 'progress-bar bg-success';
+            label.innerText = 'SECURE';
+            label.className = 'fw-bold text-success';
+        }
+    }
+
+    window.onload = () => {
+        initCharts();
+        lucide.createIcons();
+        
+        // Load initial data
+        fetchStats();
+        
+        // Convert predictions from backend to the same format as logs
+        const history = [
+            {% for p in predictions %}
+            {
+                id: "{{ p.id }}",
+                subject: "{{ p.content[:100]|replace('"', '\\"') }}",
+                threat_type: "{{ p.details.get('subtype', 'Normal') }}",
+                is_suspicious: {{ 'true' if p.is_anomaly else 'false' }},
+                date: "{{ p.uploaded_at }}",
+                links: []
+            },
+            {% endfor %}
+        ];
+        
+        if(history.length > 0) {
+            document.getElementById('gmailEmpty').classList.add('d-none');
+            document.getElementById('gmailList').classList.remove('d-none');
+            renderLogs(history);
+        }
+    };
+</script>
+{% endblock %}

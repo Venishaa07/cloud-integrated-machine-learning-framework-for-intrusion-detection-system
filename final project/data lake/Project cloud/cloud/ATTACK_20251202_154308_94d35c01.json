@@ -1,0 +1,23 @@
+{
+  "result_id": "94d35c01-76a9-484e-9313-5f04d0fadad2",
+  "prediction": "Attack",
+  "confidence": 0.4166666666666667,
+  "content": "HTTP POST request blocked due to missing token. Possible CSRF attack detected on endpoint http://mal...",
+  "uploaded_by": "mahi",
+  "timestamp": "2025-12-02 15:43:08",
+  "type": "csrf",
+  "is_anomaly": true,
+  "detection_reasons": [
+    "Csrf detected",
+    "Security control active - threat mitigated"
+  ],
+  "details": {
+    "type": "Attack",
+    "subtype": "csrf",
+    "attack_score": 1,
+    "benign_score": 0.4
+  },
+  "attack_score": 1,
+  "benign_score": 0.4,
+  "status": "ATTACK"
+}
